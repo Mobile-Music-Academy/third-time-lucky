@@ -39,7 +39,10 @@ exports.syncRepertoire=onSchedule({schedule:'every 5 minutes',region:'us-central
  if(match){const patch={};if(!match.Artist&&Artist)patch.Artist=Artist;if(!match.Key&&Key)patch.Key=Key;if(Object.keys(patch).length){tx.update(match.ref,patch);Object.assign(match,patch);filled++}continue}
  if(exact.length>1||sameTitle.some(s=>!norm(s.Artist))){skipped++;continue}
  const id='sheet-'+createHash('sha256').update(JSON.stringify([norm(Title),norm(Artist)])).digest('hex');
- const ref=db.collection('songs').doc(id);const song={id,Title,Artist,Key,chart:''};tx.create(ref,song);existing.push({...song,ref});added++;
+ const ref=db.collection('songs').doc(id);
+ const occupied=existing.find(s=>s.ref.id===id);
+ if(occupied){skipped++;console.warn('Repertoire ID already occupied; preserving existing song',id);continue;}
+ const song={id,Title,Artist,Key,chart:''};tx.create(ref,song);existing.push({...song,ref});added++;
  }
  });
  console.log('Repertoire sync',{added,filled,skipped});
